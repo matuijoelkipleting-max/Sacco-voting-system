@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta property="og:title" content="SACCO Voting">
+    <meta property="og:description" content="Secure voting link">
+    <title>SACCO - Multi-Position Voting System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: #1e3c72;
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #25d366;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #25d366;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .btn-success {
+            background: #25d366;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+
+        .member-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .member-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .member-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-sent { color: #25d366; font-weight: 600; }
+        .status-pending { color: #f39c12; }
+        .status-voted { color: #3498db; font-weight: 600; }
+
+        .results-bar {
+            background: #e9ecef;
+            height: 35px;
+            border-radius: 17px;
+            overflow: hidden;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .results-fill {
+            background: #25d366;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            color: white;
+            font-weight: 700;
+            transition: width 1s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #25d366;
+        }
+
+        .error-msg {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #dc3545;
+        }
+
+        .info-msg {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #17a2b8;
+        }
+
+        .receipt-box {
+            background: #f8f9fa;
+            border: 2px dashed #25d366;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .receipt-code {
+            font-size: 24px;
+            font-weight: 900;
+            color: #1e3c72;
+            letter-spacing: 3px;
+            font-family: monospace;
+        }
+
+        .candidate-option {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .candidate-option:hover {
+            border-color: #25d366;
+            background: #f0fff4;
+        }
+
+        .candidate-option.selected {
+            border-color: #25d366;
+            background: #d4edda;
+            border-width: 3px;
+        }
+
+        .radio-circle {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #ccc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .selected .radio-circle {
+            border-color: #25d366;
+            background: #25d366;
+        }
+
+        .selected .radio-circle::after {
+            content: "✓";
+            color: white;
+            font-weight: 900;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .position-card {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .position-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .position-title-display {
+            font-weight: 700;
+            color: #1e3c72;
+            font-size: 18px;
+            flex: 1;
+        }
+
+        .position-title-input {
+            font-weight: 700;
+            color: #1e3c72;
+            font-size: 18px;
+            flex: 1;
+            border: 2px solid #25d366;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .bulk-textarea {
+            min-height: 150px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            font-weight: 600;
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: #dee2e6;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .send-sequence-container {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 3px solid #25d366;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .send-progress-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 15px;
+        }
+
+        .current-member-display {
+            background: white;
+            border: 3px solid #1e3c72;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .send-instruction-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .send-instruction-box h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .send-instruction-box ol {
+            color: #856404;
+            padding-left: 20px;
+            margin: 0;
+        }
+
+        .send-instruction-box li {
+            margin-bottom: 8px;
+        }
+
+        .whatsapp-btn-large {
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 15px;
+            font-size: 20px;
+            padding: 20px;
+            background: #25d366;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);
+        }
+
+        .whatsapp-btn-large:hover {
+            background: #128C7E;
+            transform: translateY(-2px);
+        }
+
+        .next-btn {
+            width: 100%;
+            font-size: 18px;
+            padding: 15px;
+            background: #1e3c72;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .next-btn:hover {
+            background: #2a5298;
+        }
+
+        .finish-btn {
+            width: 100%;
+            margin-top: 10px;
+            font-size: 16px;
+            padding: 12px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .ballot-position {
+            background: white;
+            border: 2px solid #1e3c72;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .ballot-position-header {
+            background: #1e3c72;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .ballot-candidates {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .position-complete {
+            background: #d4edda;
+            border: 2px solid #25d366;
+        }
+
+        .position-complete .ballot-position-header {
+            background: #25d366;
+        }
+
+        .completion-badge {
+            display: inline-block;
+            background: white;
+            color: #25d366;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+            font-weight: 700;
+        }
+
+        .progress-indicator {
+            background: #e9ecef;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #25d366 0%, #128C7E 100%);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            transition: width 0.5s ease;
+        }
+
+        .sent-indicator {
+            display: inline-block;
+            background: #25d366;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+
+        .edit-mode {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+
+        .view-mode {
+            background: #f8f9fa;
+        }
+
+        .candidates-display {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .candidate-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .candidate-item:last-child {
+            border-bottom: none;
+        }
+
+        .member-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .send-single-btn {
+            background: #25d366;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .send-single-btn:hover {
+            background: #128C7E;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel">
+        <div class="header">
+            <h1>🗳️ SACCO Voting System</h1>
+            <p>Multi-Position Digital Voting | Admin Dashboard</p>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('positions')">📋 Positions</div>
+            <div class="tab" onclick="switchTab('members')">👥 Members</div>
+            <div class="tab" onclick="switchTab('send')">📤 Send Links</div>
+            <div class="tab" onclick="switchTab('results')">📊 Results</div>
+        </div>
+
+        <!-- TAB 1: POSITIONS -->
+        <div id="tab-positions" class="tab-content active">
+            <div class="card">
+                <div class="card-title">⚙️ Election Setup</div>
+                
+                <div class="form-group">
+                    <label>Election Title</label>
+                    <input type="text" id="electionTitle" value="SACCO Elections 2026">
+                </div>
+
+                <div class="info-box">
+                    <strong>How to use:</strong><br>
+                    1. Click "Add New Position" to create a position<br>
+                    2. Click "Edit" to add or change candidates<br>
+                    3. Click "Save" when done editing<br>
+                    4. Click "Delete" to remove a position (only if no votes cast)
+                </div>
+
+                <button class="btn btn-success" onclick="addPosition()" style="margin-bottom: 20px;">
+                    ➕ Add New Position
+                </button>
+
+                <div id="positionsContainer"></div>
+
+                <button class="btn btn-primary" onclick="saveAllData()" style="width: 100%; margin-top: 20px;">
+                    💾 Save All Changes
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 2: MEMBERS -->
+        <div id="tab-members" class="tab-content">
+            <div class="card">
+                <div class="card-title">👤 Add Single Member</div>
+                
+                <div class="form-group">
+                    <label>Member Name</label>
+                    <input type="text" id="singleMemberName" placeholder="e.g., James Mwangi">
+                </div>
+
+                <div class="form-group">
+                    <label>WhatsApp Number (with country code)</label>
+                    <input type="tel" id="singleMemberPhone" placeholder="254712345678">
+                </div>
+
+                <div class="form-group">
+                    <label>Membership Number</label>
+                    <input type="text" id="singleMemberId" placeholder="e.g., SACCO/2024/001">
+                </div>
+
+                <button class="btn btn-success" onclick="addSingleMember()">➕ Add Member</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📥 Bulk Member Upload</div>
+                
+                <div class="info-box">
+                    <strong>Format:</strong> Name | Phone | MembershipID<br>
+                    <strong>Example:</strong><br>
+                    James Mwangi | 254712345678 | SACCO/001<br>
+                    Mary Wanjiku | 254723456789 | SACCO/002
+                </div>
+
+                <div class="form-group">
+                    <label>Paste Members List</label>
+                    <textarea id="bulkMembersList" class="bulk-textarea" placeholder="James Mwangi | 254712345678 | SACCO/001
+Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
+                </div>
+
+                <button class="btn btn-warning" onclick="processBulkMembers()" style="width: 100%;">
+                    📥 Load All Members
+                </button>
+
+                <div id="bulkUploadResults" class="hidden" style="margin-top: 15px;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📋 Members List (<span id="totalMembersCount">0</span>)</div>
+                <div class="member-list" id="membersListDisplay">
+                    <p style="color: #666; text-align: center; padding: 20px;">No members added yet.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SEND VOTING LINKS -->
+        <div id="tab-send" class="tab-content">
+            <div class="card">
+                <div class="card-title">📤 Send Voting Links to Members</div>
+                
+                <div class="warning-box">
+                    <strong>⚠️ Note:</strong> WhatsApp requires you to click each send button individually. This interface guides you through the process step-by-step.
+                </div>
+
+                <!-- PROGRESS BAR -->
+                <div class="progress-indicator hidden" id="sendProgressBar">
+                    <div class="progress-bar-fill" id="sendProgressFill" style="width: 0%;">
+                        0%
+                    </div>
+                </div>
+
+                <div class="stats-grid" style="margin-bottom: 20px;">
+                    <div class="stat-card" style="background: linear-gradient(135deg, #25d366 0%, #128C7E 100%);">
+                        <div class="stat-number" id="statsTotalMembers">0</div>
+                        <div class="stat-label">Total Members</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="statsSent">0</div>
+                        <div class="stat-label">Sent</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #f39c12 0%, #e74c3c 100%);">
+                        <div class="stat-number" id="statsRemaining">0</div>
+                        <div class="stat-label">Remaining</div>
+                    </div>
+                </div>
+
+                <!-- SEQUENTIAL SEND INTERFACE -->
+                <div id="sequentialSendContainer" class="send-sequence-container hidden">
+                    <div class="send-progress-text">
+                        Member <span id="currentMemberNum">1</span> of <span id="totalMemberNum">0</span>
+                    </div>
+                    
+                    <div class="current-member-display" id="currentMemberInfo"></div>
+
+                    <div class="send-instruction-box">
+                        <h4>📱 How to send (3 steps):</h4>
+                        <ol>
+                            <li><strong>Click the green button below</strong> to open WhatsApp</li>
+                            <li><strong>Send the message</strong> in WhatsApp (it's already filled in)</li>
+                            <li><strong>Return to this browser tab</strong> and click "Next Member"</li>
+                        </ol>
+                    </div>
+
+                    <a id="currentWhatsAppLink" href="#" target="_blank" class="whatsapp-btn-large">
+                        📱 Click to Open WhatsApp & Send
+                    </a>
+
+                    <button class="next-btn" onclick="nextMember()">
+                        ➡️ Next Member →
+                    </button>
+
+                    <button class="finish-btn" onclick="finishSending()">
+                        ✓ I'm Done / Finish
+                    </button>
+                </div>
+
+                <button id="startSendBtn" class="btn btn-success" onclick="startSequentialSend()" style="width: 100%; font-size: 18px; padding: 15px;">
+                    🚀 Start Sending Messages
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📝 Manual Vote Entry</div>
+                
+                <div class="form-group">
+                    <label>Membership Number</label>
+                    <input type="text" id="manualMemberId" placeholder="Enter member ID">
+                </div>
+
+                <div class="form-group">
+                    <label>Position</label>
+                    <select id="manualPosition" onchange="updateManualCandidates()">
+                        <option value="">Select position...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Selected Candidate</label>
+                    <select id="manualCandidate">
+                        <option value="">Select candidate...</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-success" onclick="recordManualVote()" style="width: 100%;">Record Vote</button>
+            </div>
+        </div>
+
+        <!-- TAB 4: RESULTS -->
+        <div id="tab-results" class="tab-content">
+            <div class="card">
+                <div class="card-title">📊 Live Election Results</div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="resultTotalVotes">0</div>
+                        <div class="stat-label">Total Votes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="resultTotalPositions">0</div>
+                        <div class="stat-label">Positions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="resultTurnout">0%</div>
+                        <div class="stat-label">Turnout</div>
+                    </div>
+                </div>
+
+                <div id="resultsContainer"></div>
+
+                <div style="margin-top: 30px; text-align: center;">
+                    <button class="btn btn-primary" onclick="refreshResults()" style="margin-right: 10px;">
+                        🔄 Refresh
+                    </button>
+                    <button class="btn btn-success" onclick="exportResults()">
+                        📥 Export
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">⚠️ Danger Zone</div>
+                <button class="btn btn-danger" onclick="resetAllData()" style="width: 100%;">
+                    🗑️ Reset All Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VOTING PAGE -->
+    <div id="votingPage" class="hidden">
+        <div class="header">
+            <h1>🗳️ SACCO</h1>
+            <p id="displayElectionTitle">Elections 2026</p>
+        </div>
+
+        <div id="voterErrorBox" class="error-msg hidden" style="margin-bottom: 20px;">
+            <strong>Error:</strong> <span id="voterErrorText"></span>
+        </div>
+
+        <div class="card" id="loginSection">
+            <div class="card-title">🔐 Verify Your Identity</div>
+            <p style="margin-bottom: 15px; color: #666;">Enter your membership number to access your ballot.</p>
+            
+            <div class="form-group">
+                <label>Membership Number</label>
+                <input type="text" id="voterMemberId" placeholder="Enter your membership number">
+            </div>
+            
+            <button class="btn btn-success" onclick="verifyVoter()" style="width: 100%;">Verify & Continue</button>
+            
+            <div id="verifyError" class="error-msg hidden" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="card hidden" id="ballotSection">
+            <div class="card-title">📝 Your Voting Ballot (All Positions)</div>
+            <p style="margin-bottom: 20px; color: #666;">Please vote for each position below:</p>
+            
+            <div id="multiPositionBallot"></div>
+            
+            <button class="btn btn-success" id="submitAllVotesBtn" onclick="submitAllVotes()" style="width: 100%; margin-top: 20px; font-size: 18px; padding: 15px;" disabled>
+                Submit All Votes
+            </button>
+        </div>
+
+        <div class="card hidden" id="confirmationSection">
+            <div class="receipt-box">
+                <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
+                <h2 style="color: #25d366; margin-bottom: 10px;">All Votes Recorded!</h2>
+                <p style="color: #666; margin-bottom: 20px;">Your votes have been securely recorded.</p>
+                
+                <div class="receipt-code" id="receiptCode">VT-001</div>
+                <p style="font-size: 12px; color: #999; margin-top: 10px;">Master Receipt Number</p>
+                
+                <div id="votesSummary" style="margin-top: 20px; text-align: left; background: white; padding: 15px; border-radius: 8px; font-size: 14px;"></div>
+                
+                <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                    <strong>Screenshot this receipt and send to admin via WhatsApp.</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let electionData = {
+            title: "SACCO Elections 2026",
+            positions: [],
+            members: [],
+            votes: []
+        };
+
+        let currentSelections = {};
+        let editingStates = {};
+        let sendQueue = [];
+        let currentSendIndex = 0;
+        let sentMembers = [];
+        let urlParams = new URLSearchParams(window.location.search);
+        let isVoterMode = urlParams.has('vote');
+
+        // Initialize
+        window.onload = function() {
+            loadData();
+            loadSendProgress();
+            
+            if (isVoterMode) {
+                showVotingPage();
+            } else {
+                updateUI();
+            }
+        };
+
+        function syncVotes() {
+            const savedVotes = localStorage.getItem('allVotes');
+            if (savedVotes) {
+                electionData.votes = JSON.parse(savedVotes);
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('kitwekMultiElectionData');
+            if (saved) {
+                electionData = JSON.parse(saved);
+                document.getElementById('electionTitle').value = electionData.title;
+                renderPositions();
+            } else {
+                addDefaultPositions();
+            }
+            syncVotes();
+        }
+
+        function saveData() {
+            localStorage.setItem('kitwekMultiElectionData', JSON.stringify(electionData));
+        }
+
+        function loadSendProgress() {
+            const saved = sessionStorage.getItem('sendProgress');
+            if (saved) {
+                const progress = JSON.parse(saved);
+                sentMembers = progress.sentMembers || [];
+            }
+        }
+
+        function saveSendProgress() {
+            const progress = {
+                sentMembers: sentMembers,
+                currentIndex: currentSendIndex,
+                queue: sendQueue.map(m => m.memberId)
+            };
+            sessionStorage.setItem('sendProgress', JSON.stringify(progress));
+        }
+
+        function addDefaultPositions() {
+            addPositionToData("Board of Management", [
+                "John Kamau | Incumbent Director, 5 years experience",
+                "Mary Wanjiku | Finance Expert, CPA(K)",
+                "Peter Ochieng | Business Owner"
+            ]);
+            
+            addPositionToData("Supervisory Committee", [
+                "Alice Mutua | Audit Professional",
+                "Robert Kimani | Compliance Officer",
+                "Grace Achieng | Risk Manager"
+            ]);
+            
+            renderPositions();
+        }
+
+        function addPositionToData(title, candidatesText) {
+            const position = {
+                id: Date.now() + Math.random(),
+                title: title,
+                candidates: parseCandidatesText(candidatesText)
+            };
+            electionData.positions.push(position);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'send' || tabName === 'results') {
+                syncVotes();
+                updateStats();
+                if (tabName === 'results') {
+                    refreshResults();
+                }
+            }
+        }
+
+        // POSITION MANAGEMENT
+        function addPosition() {
+            const position = {
+                id: Date.now(),
+                title: "New Position",
+                candidates: []
+            };
+            electionData.positions.push(position);
+            editingStates[position.id] = true;
+            renderPositions();
+        }
+
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('delete-position-btn')) {
+                const positionId = e.target.getAttribute('data-id');
+                deletePosition(positionId);
+            }
+            
+            if (e.target && e.target.classList.contains('edit-position-btn')) {
+                const positionId = e.target.getAttribute('data-id');
+                toggleEditMode(positionId, true);
+            }
+            
+            if (e.target && e.target.classList.contains('save-position-btn')) {
+                const positionId = e.target.getAttribute('data-id');
+                savePositionChanges(positionId);
+            }
+            
+            if (e.target && e.target.classList.contains('cancel-edit-btn')) {
+                const positionId = e.target.getAttribute('data-id');
+                toggleEditMode(positionId, false);
+            }
+
+            if (e.target && e.target.classList.contains('send-single-member-btn')) {
+                const memberId = e.target.getAttribute('data-member-id');
+                sendSingleMemberLink(memberId);
+            }
+        });
+
+        function deletePosition(id) {
+            const hasVotes = electionData.votes.some(v => v.positionId == id);
+            if (hasVotes) {
+                alert('❌ Cannot delete: Votes have already been cast!');
+                return;
+            }
+            
+            if (confirm('Delete this position and all its candidates?')) {
+                electionData.positions = electionData.positions.filter(p => p.id != id);
+                delete editingStates[id];
+                renderPositions();
+                saveData();
+            }
+        }
+
+        function toggleEditMode(id, enable) {
+            editingStates[id] = enable;
+            renderPositions();
+        }
+
+        function savePositionChanges(id) {
+            const position = electionData.positions.find(p => p.id == id);
+            if (!position) return;
+            
+            const titleInput = document.getElementById(`title-input-${id}`);
+            if (titleInput) {
+                position.title = titleInput.value.trim() || "Untitled Position";
+            }
+            
+            const candidatesTextarea = document.getElementById(`candidates-textarea-${id}`);
+            if (candidatesTextarea) {
+                position.candidates = parseCandidatesText(candidatesTextarea.value.split('\n'));
+            }
+
+            editingStates[id] = false;
+            renderPositions();
+            saveData();
+            alert('✅ Position saved!');
+        }
+
+        function parseCandidatesText(lines) {
+            if (!Array.isArray(lines)) lines = [lines];
+            return lines.filter(line => line.trim()).map((line, index) => {
+                const parts = line.split('|').map(p => p.trim());
+                return {
+                    id: index + 1,
+                    name: parts[0] || `Candidate ${index + 1}`,
+                    bio: parts[1] || ''
+                };
+            });
+        }
+
+        function saveAllData() {
+            electionData.title = document.getElementById('electionTitle').value;
+            
+            electionData.positions.forEach(pos => {
+                if (editingStates[pos.id]) {
+                    savePositionChanges(pos.id);
+                }
+            });
+            
+            saveData();
+            updateUI();
+            alert('✅ All changes saved!');
+        }
+
+        // MEMBER MANAGEMENT
+        function addSingleMember() {
+            const name = document.getElementById('singleMemberName').value.trim();
+            const phone = document.getElementById('singleMemberPhone').value.trim();
+            const memberId = document.getElementById('singleMemberId').value.trim();
+
+            if (!name || !phone || !memberId) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            if (electionData.members.find(m => m.memberId === memberId)) {
+                alert('Member with this ID already exists!');
+                return;
+            }
+
+            electionData.members.push({
+                id: Date.now(),
+                name: name,
+                phone: phone,
+                memberId: memberId,
+                addedTime: new Date().toISOString()
+            });
+
+            saveData();
+            updateUI();
+            
+            document.getElementById('singleMemberName').value = '';
+            document.getElementById('singleMemberPhone').value = '';
+            document.getElementById('singleMemberId').value = '';
+            
+            alert('✅ Member added successfully!');
+        }
+
+        function processBulkMembers() {
+            const text = document.getElementById('bulkMembersList').value.trim();
+            if (!text) {
+                alert('Please paste member data');
+                return;
+            }
+
+            const lines = text.split('\n');
+            let added = 0;
+            let skipped = 0;
+            const errors = [];
+
+            lines.forEach((line, index) => {
+                if (!line.trim()) return;
+                
+                const parts = line.split('|').map(p => p.trim());
+                if (parts.length >= 3) {
+                    const [name, phone, memberId] = parts;
+                    
+                    if (electionData.members.find(m => m.memberId === memberId)) {
+                        skipped++;
+                    } else {
+                        electionData.members.push({
+                            id: Date.now() + Math.random(),
+                            name: name,
+                            phone: phone,
+                            memberId: memberId,
+                            addedTime: new Date().toISOString()
+                        });
+                        added++;
+                    }
+                } else {
+                    errors.push(`Line ${index + 1}: Invalid format`);
+                }
+            });
+
+            saveData();
+            updateUI();
+
+            const resultsDiv = document.getElementById('bulkUploadResults');
+            resultsDiv.classList.remove('hidden');
+            resultsDiv.innerHTML = `
+                <div class="success-msg">
+                    <strong>Upload Complete!</strong><br>
+                    Added: ${added} members<br>
+                    Skipped (duplicates): ${skipped} members
+                    ${errors.length ? '<br>Errors: ' + errors.join('<br>') : ''}
+                </div>
+            `;
+            
+            document.getElementById('bulkMembersList').value = '';
+        }
+
+        function updateUI() {
+            document.getElementById('totalMembersCount').textContent = electionData.members.length;
+            renderMembersList();
+            updateStats();
+            updateManualPositionSelect();
+        }
+
+        function renderMembersList() {
+            const container = document.getElementById('membersListDisplay');
+            
+            if (electionData.members.length === 0) {
+                container.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No members added yet.</p>';
+                return;
+            }
+
+            container.innerHTML = electionData.members.map(member => {
+                const hasVoted = electionData.votes.some(v => v.memberId === member.memberId);
+                const sent = sentMembers.includes(member.memberId);
+                
+                return `
+                    <div class="member-item">
+                        <div>
+                            <strong>${member.name}</strong><br>
+                            <small>${member.memberId} | ${member.phone}</small>
+                        </div>
+                        <div class="member-actions">
+                            ${hasVoted ? '<span class="status-voted">✓ VOTED</span>' : 
+                              sent ? '<span class="status-sent">📤 SENT</span>' : 
+                              '<button class="send-single-member-btn" data-member-id="' + member.memberId + '" onclick="sendSingleMemberLink(\'' + member.memberId + '\')">📱 Send Link</button>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function sendSingleMemberLink(memberId) {
+            const member = electionData.members.find(m => m.memberId === memberId);
+            if (!member) {
+                alert('Member not found!');
+                return;
+            }
+
+            const votingLink = generateVotingLink(member.memberId);
+            const message = `🗳️ *${electionData.title}*\n\nHello ${member.name},\n\nYour secure voting link:\n${votingLink}\n\nPlease vote for all positions. Your vote is confidential.\n\n_This link is unique to you._`;
+            
+            const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`;
+            
+            // Mark as sent
+            if (!sentMembers.includes(member.memberId)) {
+                sentMembers.push(member.memberId);
+                saveSendProgress();
+                updateStats();
+                renderMembersList();
+            }
+            
+            // Open WhatsApp
+            window.open(whatsappUrl, '_blank');
+            
+            alert(`✅ WhatsApp opened for ${member.name}!\n\nPlease send the pre-filled message in WhatsApp, then return here.`);
+        }
+
+        function renderPositions() {
+            const container = document.getElementById('positionsContainer');
+            if (!container) return;
+            
+            container.innerHTML = electionData.positions.map(position => {
+                const isEditing = editingStates[position.id];
+                
+                if (isEditing) {
+                    return `
+                        <div class="position-card edit-mode">
+                            <div class="position-header">
+                                <input type="text" id="title-input-${position.id}" 
+                                    class="position-title-input" 
+                                    value="${position.title}" 
+                                    placeholder="Position Title">
+                            </div>
+                            <div class="form-group">
+                                <label>Candidates (one per line, format: Name | Bio)</label>
+                                <textarea id="candidates-textarea-${position.id}" 
+                                    class="bulk-textarea" 
+                                    rows="4"
+                                    placeholder="John Doe | Experience details">${position.candidates.map(c => `${c.name}${c.bio ? ' | ' + c.bio : ''}`).join('\n')}</textarea>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-success btn-small save-position-btn" data-id="${position.id}">
+                                    💾 Save
+                                </button>
+                                <button class="btn btn-secondary btn-small cancel-edit-btn" data-id="${position.id}">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const voteCount = electionData.votes.filter(v => v.positionId == position.id).length;
+                    
+                    return `
+                        <div class="position-card view-mode">
+                            <div class="position-header">
+                                <div class="position-title-display">${position.title}</div>
+                                <div style="display: flex; gap: 5px;">
+                                    <button class="btn btn-primary btn-small edit-position-btn" data-id="${position.id}">
+                                        ✏️ Edit
+                                    </button>
+                                    <button class="btn btn-danger btn-small delete-position-btn" data-id="${position.id}">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="candidates-display">
+                                ${position.candidates.map(c => `
+                                    <div class="candidate-item">
+                                        <span><strong>${c.name}</strong> ${c.bio ? '- ' + c.bio : ''}</span>
+                                    </div>
+                                `).join('') || '<em style="color: #999;">No candidates added</em>'}
+                            </div>
+                            <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                                🗳️ ${voteCount} votes cast | 📝 ${position.candidates.length} candidates
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        // SEND VOTING LINKS FUNCTIONS
+        function updateStats() {
+            const total = electionData.members.length;
+            const sent = sentMembers.length;
+            const remaining = total - sent;
+            
+            document.getElementById('statsTotalMembers').textContent = total;
+            document.getElementById('statsSent').textContent = sent;
+            document.getElementById('statsRemaining').textContent = remaining;
+        }
+
+        function generateVotingLink(memberId) {
+            // Get the current URL without query parameters
+            let baseUrl = window.location.href.split('?')[0];
+            
+            // Handle file:// protocol for local testing
+            if (window.location.protocol === 'file:') {
+                // For local file access, use a placeholder or the file path
+                baseUrl = window.location.href.split('?')[0];
+            }
+            
+            const params = new URLSearchParams();
+            params.set('vote', '1');
+            params.set('member', memberId);
+            params.set('t', Date.now()); // Add timestamp to prevent caching
+            return baseUrl + '?' + params.toString();
+        }
+
+        function startSequentialSend() {
+            if (electionData.members.length === 0) {
+                alert('No members to send to!');
+                return;
+            }
+
+            if (electionData.positions.length === 0) {
+                alert('Please add at least one position first!');
+                return;
+            }
+
+            const pendingMembers = electionData.members.filter(m => 
+                !sentMembers.includes(m.memberId) && 
+                !electionData.votes.some(v => v.memberId === m.memberId)
+            );
+
+            if (pendingMembers.length === 0) {
+                alert('All members have already been sent links or have voted!');
+                return;
+            }
+
+            sendQueue = pendingMembers;
+            currentSendIndex = 0;
+
+            document.getElementById('startSendBtn').classList.add('hidden');
+            document.getElementById('sendProgressBar').classList.remove('hidden');
+            document.getElementById('sequentialSendContainer').classList.remove('hidden');
+            
+            showCurrentMember();
+        }
+
+        function showCurrentMember() {
+            if (currentSendIndex >= sendQueue.length) {
+                finishSending();
+                return;
+            }
+
+            const member = sendQueue[currentSendIndex];
+            const progress = ((currentSendIndex / sendQueue.length) * 100).toFixed(1);
+            
+            document.getElementById('currentMemberNum').textContent = currentSendIndex + 1;
+            document.getElementById('totalMemberNum').textContent = sendQueue.length;
+            document.getElementById('sendProgressFill').style.width = progress + '%';
+            document.getElementById('sendProgressFill').textContent = progress + '%';
+            
+            document.getElementById('currentMemberInfo').innerHTML = `
+                <strong>${member.name}</strong><br>
+                <small>ID: ${member.memberId} | Phone: ${member.phone}</small>
+            `;
+
+            const votingLink = generateVotingLink(member.memberId);
+            const message = `🗳️ *${electionData.title}*\n\nHello ${member.name},\n\nYour secure voting link:\n${votingLink}\n\nPlease vote for all positions. Your vote is confidential.\n\n_This link is unique to you._`;
+            
+            const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`;
+            document.getElementById('currentWhatsAppLink').href = whatsappUrl;
+        }
+
+        function nextMember() {
+            if (currentSendIndex < sendQueue.length) {
+                const member = sendQueue[currentSendIndex];
+                if (!sentMembers.includes(member.memberId)) {
+                    sentMembers.push(member.memberId);
+                }
+            }
+            
+            currentSendIndex++;
+            saveSendProgress();
+            updateStats();
+            renderMembersList();
+            
+            if (currentSendIndex >= sendQueue.length) {
+                finishSending();
+            } else {
+                showCurrentMember();
+            }
+        }
+
+        function finishSending() {
+            document.getElementById('sequentialSendContainer').classList.add('hidden');
+            document.getElementById('sendProgressBar').classList.add('hidden');
+            document.getElementById('startSendBtn').classList.remove('hidden');
+            
+            updateStats();
+            renderMembersList();
+            
+            alert(`✅ Done! Sent to ${sentMembers.length} members total.`);
+        }
+
+        // MANUAL VOTE ENTRY
+        function updateManualPositionSelect() {
+            const select = document.getElementById('manualPosition');
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">Select position...</option>' +
+                electionData.positions.map(p => `<option value="${p.id}">${p.title}</option>`).join('');
+        }
+
+        function updateManualCandidates() {
+            const positionId = document.getElementById('manualPosition').value;
+            const select = document.getElementById('manualCandidate');
+            const position = electionData.positions.find(p => p.id == positionId);
+            
+            if (!position) {
+                select.innerHTML = '<option value="">Select candidate...</option>';
+                return;
+            }
+            
+            select.innerHTML = '<option value="">Select candidate...</option>' +
+                position.candidates.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+
+        function recordManualVote() {
+            const memberId = document.getElementById('manualMemberId').value.trim();
+            const positionId = document.getElementById('manualPosition').value;
+            const candidateId = document.getElementById('manualCandidate').value;
+            
+            if (!memberId || !positionId || !candidateId) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            const member = electionData.members.find(m => m.memberId === memberId);
+            if (!member) {
+                alert('Member not found!');
+                return;
+            }
+
+            const existingVoteIndex = electionData.votes.findIndex(v => 
+                v.memberId === memberId && v.positionId == positionId
+            );
+            
+            const voteData = {
+                id: Date.now(),
+                memberId: memberId,
+                positionId: parseInt(positionId),
+                candidateId: parseInt(candidateId),
+                timestamp: new Date().toISOString(),
+                receipt: 'MV-' + Math.random().toString(36).substr(2, 6).toUpperCase()
+            };
+
+            if (existingVoteIndex >= 0) {
+                electionData.votes[existingVoteIndex] = voteData;
+            } else {
+                electionData.votes.push(voteData);
+            }
+
+            localStorage.setItem('allVotes', JSON.stringify(electionData.votes));
+            saveData();
+            
+            alert('✅ Vote recorded successfully!');
+            
+            document.getElementById('manualMemberId').value = '';
+            document.getElementById('manualPosition').value = '';
+            document.getElementById('manualCandidate').value = '';
+            
+            updateUI();
+        }
+
+        // VOTING PAGE FUNCTIONS
+        function showVotingPage() {
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('votingPage').classList.remove('hidden');
+            document.getElementById('displayElectionTitle').textContent = electionData.title;
+            
+            const urlMemberId = urlParams.get('member');
+            if (urlMemberId) {
+                document.getElementById('voterMemberId').value = urlMemberId;
+                // Auto-verify if member ID is in URL
+                setTimeout(() => {
+                    verifyVoter();
+                }, 500);
+            }
+        }
+
+        function verifyVoter() {
+            const memberId = document.getElementById('voterMemberId').value.trim();
+            
+            if (!memberId) {
+                showVoterError('Please enter your membership number');
+                return;
+            }
+
+            // Load data first to ensure we have latest members
+            loadData();
+
+            const member = electionData.members.find(m => m.memberId === memberId);
+            if (!member) {
+                showVoterError('Membership number not found. Please check and try again.');
+                return;
+            }
+
+            const positionsVoted = electionData.votes.filter(v => v.memberId === memberId).length;
+            if (positionsVoted >= electionData.positions.length) {
+                showVoterError('You have already cast votes for all positions. Thank you!');
+                return;
+            }
+
+            window.currentVoter = member;
+            
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('voterErrorBox').classList.add('hidden');
+            document.getElementById('ballotSection').classList.remove('hidden');
+            
+            renderMultiPositionBallot(memberId);
+        }
+
+        function showVoterError(message) {
+            const errorBox = document.getElementById('voterErrorBox');
+            document.getElementById('voterErrorText').textContent = message;
+            errorBox.classList.remove('hidden');
+        }
+
+        function renderMultiPositionBallot(memberId) {
+            const container = document.getElementById('multiPositionBallot');
+            
+            const votedPositionIds = new Set(
+                electionData.votes
+                    .filter(v => v.memberId === memberId)
+                    .map(v => parseInt(v.positionId))
+            );
+
+            container.innerHTML = electionData.positions.map(position => {
+                const isComplete = votedPositionIds.has(parseInt(position.id));
+                
+                if (isComplete) {
+                    const vote = electionData.votes.find(v => 
+                        v.memberId === memberId && parseInt(v.positionId) === parseInt(position.id)
+                    );
+                    const candidate = position.candidates.find(c => c.id === parseInt(vote.candidateId));
+                    
+                    return `
+                        <div class="ballot-position position-complete">
+                            <div class="ballot-position-header">
+                                ${position.title}
+                                <span class="completion-badge">✓ VOTED</span>
+                            </div>
+                            <div style="padding: 10px; background: #f8f9fa; border-radius: 6px;">
+                                <strong>Selected:</strong> ${candidate ? candidate.name : 'Unknown'}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="ballot-position" data-position-id="${position.id}">
+                        <div class="ballot-position-header">${position.title}</div>
+                        <div class="ballot-candidates">
+                            ${position.candidates.map(candidate => `
+                                <div class="candidate-option" 
+                                     onclick="selectCandidate(${position.id}, ${candidate.id}, this)">
+                                    <div class="radio-circle"></div>
+                                    <div>
+                                        <strong>${candidate.name}</strong>
+                                        ${candidate.bio ? `<br><small style="color: #666;">${candidate.bio}</small>` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            checkAllPositionsSelected();
+        }
+
+        function selectCandidate(positionId, candidateId, element) {
+            const positionCard = element.closest('.ballot-position');
+            positionCard.querySelectorAll('.candidate-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            element.classList.add('selected');
+            currentSelections[positionId] = candidateId;
+            
+            checkAllPositionsSelected();
+        }
+
+        function checkAllPositionsSelected() {
+            const pendingPositions = electionData.positions.filter(pos => {
+                const hasVoted = electionData.votes.some(v => 
+                    v.memberId === window.currentVoter.memberId && 
+                    parseInt(v.positionId) === parseInt(pos.id)
+                );
+                return !hasVoted;
+            });
+
+            const allSelected = pendingPositions.every(pos => currentSelections[pos.id] !== undefined);
+            
+            const submitBtn = document.getElementById('submitAllVotesBtn');
+            submitBtn.disabled = !allSelected;
+            
+            if (allSelected) {
+                submitBtn.textContent = `Submit ${pendingPositions.length} Vote${pendingPositions.length > 1 ? 's' : ''}`;
+            } else {
+                submitBtn.textContent = 'Submit All Votes';
+            }
+        }
+
+        function submitAllVotes() {
+            if (!window.currentVoter) return;
+            
+            const voterId = window.currentVoter.memberId;
+            const receiptCode = 'VT-' + Date.now().toString(36).toUpperCase();
+            const votesRecorded = [];
+            
+            Object.entries(currentSelections).forEach(([positionId, candidateId]) => {
+                const existingVote = electionData.votes.find(v => 
+                    v.memberId === voterId && parseInt(v.positionId) === parseInt(positionId)
+                );
+                
+                if (!existingVote) {
+                    const position = electionData.positions.find(p => p.id == positionId);
+                    const candidate = position.candidates.find(c => c.id === parseInt(candidateId));
+                    
+                    const voteData = {
+                        id: Date.now() + Math.random(),
+                        memberId: voterId,
+                        positionId: parseInt(positionId),
+                        candidateId: parseInt(candidateId),
+                        timestamp: new Date().toISOString(),
+                        receipt: receiptCode
+                    };
+                    
+                    electionData.votes.push(voteData);
+                    votesRecorded.push({
+                        position: position.title,
+                        candidate: candidate.name
+                    });
+                }
+            });
+
+            localStorage.setItem('allVotes', JSON.stringify(electionData.votes));
+            saveData();
+            
+            currentSelections = {};
+            
+            showConfirmation(receiptCode, votesRecorded);
+        }
+
+        function showConfirmation(receiptCode, votesRecorded) {
+            document.getElementById('ballotSection').classList.add('hidden');
+            document.getElementById('confirmationSection').classList.remove('hidden');
+            
+            document.getElementById('receiptCode').textContent = receiptCode;
+            
+            document.getElementById('votesSummary').innerHTML = `
+                <strong>Votes Recorded:</strong><br>
+                ${votesRecorded.map(v => `• <strong>${v.position}:</strong> ${v.candidate}`).join('<br>')}
+                <br><br>
+                <small>Time: ${new Date().toLocaleString()}</small>
+            `;
+        }
+
+        // RESULTS FUNCTIONS
+        function refreshResults() {
+            syncVotes();
+            
+            const totalVotes = electionData.votes.length;
+            const totalPositions = electionData.positions.length;
+            const uniqueVoters = new Set(electionData.votes.map(v => v.memberId)).size;
+            const totalMembers = electionData.members.length;
+            const turnout = totalMembers > 0 ? ((uniqueVoters / totalMembers) * 100).toFixed(1) : 0;
+            
+            document.getElementById('resultTotalVotes').textContent = totalVotes;
+            document.getElementById('resultTotalPositions').textContent = totalPositions;
+            document.getElementById('resultTurnout').textContent = turnout + '%';
+            
+            renderResultsDetails();
+        }
+
+        function renderResultsDetails() {
+            const container = document.getElementById('resultsContainer');
+            
+            container.innerHTML = electionData.positions.map(position => {
+                const positionVotes = electionData.votes.filter(v => parseInt(v.positionId) === parseInt(position.id));
+                const totalVotesForPosition = positionVotes.length;
+                
+                const candidateCounts = {};
+                positionVotes.forEach(vote => {
+                    const cid = parseInt(vote.candidateId);
+                    candidateCounts[cid] = (candidateCounts[cid] || 0) + 1;
+                });
+                
+                const sortedCandidates = position.candidates.map(c => ({
+                    ...c,
+                    votes: candidateCounts[c.id] || 0,
+                    percentage: totalVotesForPosition > 0 ? 
+                        (((candidateCounts[c.id] || 0) / totalVotesForPosition) * 100).toFixed(1) : 0
+                })).sort((a, b) => b.votes - a.votes);
+
+                return `
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <h3 style="color: #1e3c72; margin-bottom: 15px;">${position.title}</h3>
+                        <div style="font-size: 12px; color: #666; margin-bottom: 15px;">
+                            Total Votes: ${totalVotesForPosition}
+                        </div>
+                        ${sortedCandidates.map((c, index) => `
+                            <div style="margin-bottom: 15px;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px;">
+                                    <span><strong>${index + 1}. ${c.name}</strong> ${c.bio ? `(${c.bio})` : ''}</span>
+                                    <span><strong>${c.votes}</strong> votes (${c.percentage}%)</span>
+                                </div>
+                                <div class="results-bar">
+                                    <div class="results-fill" style="width: ${c.percentage}%; background: ${index === 0 ? '#25d366' : '#6c757d'};">
+                                        ${c.percentage > 10 ? c.percentage + '%' : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportResults() {
+            let csv = 'Election: ' + electionData.title + '\n';
+            csv += 'Exported: ' + new Date().toLocaleString() + '\n\n';
+            
+            electionData.positions.forEach(position => {
+                csv += position.title + '\n';
+                csv += 'Candidate,Votes,Percentage\n';
+                
+                const positionVotes = electionData.votes.filter(v => parseInt(v.positionId) === parseInt(position.id));
+                const total = positionVotes.length;
+                
+                const counts = {};
+                positionVotes.forEach(v => {
+                    counts[v.candidateId] = (counts[v.candidateId] || 0) + 1;
+                });
+                
+                position.candidates.forEach(c => {
+                    const votes = counts[c.id] || 0;
+                    const pct = total > 0 ? ((votes / total) * 100).toFixed(2) : 0;
+                    csv += `"${c.name}",${votes},${pct}%\n`;
+                });
+                
+                csv += '\n';
+            });
+            
+            csv += '\nDetailed Vote Log\n';
+            csv += 'Receipt,Member ID,Position,Candidate,Time\n';
+            electionData.votes.forEach(v => {
+                const pos = electionData.positions.find(p => p.id == v.positionId);
+                const cand = pos ? pos.candidates.find(c => c.id == v.candidateId) : null;
+                csv += `"${v.receipt}","${v.memberId}","${pos ? pos.title : 'Unknown'}","${cand ? cand.name : 'Unknown'}","${v.timestamp}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `election-results-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function resetAllData() {
+            if (!confirm('⚠️ WARNING: This will delete ALL data including votes, members, and positions. This cannot be undone!\n\nType DELETE to confirm:')) return;
+            
+            const confirmation = prompt('Type DELETE to confirm complete data reset:');
+            if (confirmation !== 'DELETE') {
+                alert('Reset cancelled');
+                return;
+            }
+
+            localStorage.removeItem('kitwekMultiElectionData');
+            localStorage.removeItem('allVotes');
+            sessionStorage.removeItem('sendProgress');
+            
+            electionData = {
+                title: "SACCO Elections 2026",
+                positions: [],
+                members: [],
+                votes: []
+            };
+            
+            sentMembers = [];
+            currentSelections = {};
+            
+            addDefaultPositions();
+            updateUI();
+            alert('All data has been reset');
+        }
+
+        // Initialize
+        updateUI();
+    </script>
+</body>
+</html>
