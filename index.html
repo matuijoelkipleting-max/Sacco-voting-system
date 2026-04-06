@@ -6,6 +6,8 @@
     <meta property="og:title" content="SACCO Voting">
     <meta property="og:description" content="Secure voting link">
     <title>SACCO - Multi-Position Voting System</title>
+    <!-- SheetJS for Excel support -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -108,6 +110,11 @@
 
         .btn-secondary {
             background: #6c757d;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
             color: white;
         }
 
@@ -622,6 +629,124 @@
         .send-single-btn:hover {
             background: #128C7E;
         }
+
+        /* Excel Upload Styles */
+        .excel-upload-area {
+            border: 3px dashed #1e3c72;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .excel-upload-area:hover {
+            background: #e9ecef;
+            border-color: #25d366;
+        }
+
+        .excel-upload-area.dragover {
+            background: #d4edda;
+            border-color: #25d366;
+        }
+
+        .excel-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: #1e3c72;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .excel-preview {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .excel-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .excel-preview th, .excel-preview td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .excel-preview th {
+            background: #1e3c72;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+
+        .excel-preview tr:hover {
+            background: #f5f5f5;
+        }
+
+        .template-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #1e3c72;
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .template-download:hover {
+            text-decoration: underline;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .upload-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .upload-tab {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .upload-tab.active {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .upload-tab-content {
+            display: none;
+        }
+
+        .upload-tab-content.active {
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -655,8 +780,9 @@
                     <strong>How to use:</strong><br>
                     1. Click "Add New Position" to create a position<br>
                     2. Click "Edit" to add or change candidates<br>
-                    3. Click "Save" when done editing<br>
-                    4. Click "Delete" to remove a position (only if no votes cast)
+                    3. Use Excel Upload for bulk candidate import<br>
+                    4. Click "Save" when done editing<br>
+                    5. Click "Delete" to remove a position (only if no votes cast)
                 </div>
 
                 <button class="btn btn-success" onclick="addPosition()" style="margin-bottom: 20px;">
@@ -668,6 +794,65 @@
                 <button class="btn btn-primary" onclick="saveAllData()" style="width: 100%; margin-top: 20px;">
                     💾 Save All Changes
                 </button>
+            </div>
+
+            <!-- Excel Upload for Candidates -->
+            <div class="card">
+                <div class="card-title">📊 Bulk Candidate Upload (Excel)</div>
+                
+                <div class="upload-section">
+                    <a href="#" onclick="downloadCandidateTemplate()" class="template-download">
+                        📥 Download Candidate Template
+                    </a>
+                    
+                    <div class="info-box">
+                        <strong>Excel Format:</strong><br>
+                        Column A: Position Name<br>
+                        Column B: Candidate Name<br>
+                        Column C: Bio/Description (Optional)<br>
+                        <em>Each row = one candidate. Multiple candidates per position supported.</em>
+                    </div>
+
+                    <div class="upload-tabs">
+                        <button class="upload-tab active" onclick="switchUploadTab('candidate', 'file')">📁 File Upload</button>
+                        <button class="upload-tab" onclick="switchUploadTab('candidate', 'paste')">📋 Paste Data</button>
+                    </div>
+
+                    <div id="candidate-upload-file" class="upload-tab-content active">
+                        <div class="excel-upload-area" onclick="document.getElementById('candidateExcelFile').click()" 
+                             ondrop="dropHandler(event, 'candidate')" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)">
+                            <div class="excel-icon">📊</div>
+                            <h3>Drop Excel file here or click to browse</h3>
+                            <p style="color: #666; margin-top: 10px;">Supports .xlsx, .xls, .csv files</p>
+                            <input type="file" id="candidateExcelFile" class="file-input" accept=".xlsx,.xls,.csv" 
+                                   onchange="handleExcelUpload(this, 'candidate')">
+                        </div>
+                    </div>
+
+                    <div id="candidate-upload-paste" class="upload-tab-content">
+                        <div class="form-group">
+                            <label>Paste Excel/CSV Data (you can copy directly from Excel)</label>
+                            <textarea id="candidatePasteData" class="bulk-textarea" rows="6" 
+                                      placeholder="Position Name | Candidate Name | Bio&#10;Chairman | John Doe | 5 years experience&#10;Chairman | Jane Smith | Finance expert"></textarea>
+                        </div>
+                        <button class="btn btn-success" onclick="processPastedCandidateData()" style="width: 100%;">
+                            Process Pasted Data
+                        </button>
+                    </div>
+
+                    <div id="candidatePreview" class="hidden">
+                        <h4>Preview:</h4>
+                        <div class="excel-preview" id="candidatePreviewTable"></div>
+                        <button class="btn btn-success" onclick="confirmCandidateUpload()" style="width: 100%; margin-top: 15px;">
+                            ✅ Confirm Upload
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelCandidateUpload()" style="width: 100%; margin-top: 10px;">
+                            Cancel
+                        </button>
+                    </div>
+
+                    <div id="candidateUploadResults"></div>
+                </div>
             </div>
         </div>
 
@@ -694,8 +879,67 @@
                 <button class="btn btn-success" onclick="addSingleMember()">➕ Add Member</button>
             </div>
 
+            <!-- Excel Upload for Members -->
             <div class="card">
-                <div class="card-title">📥 Bulk Member Upload</div>
+                <div class="card-title">📊 Bulk Member Upload (Excel)</div>
+                
+                <div class="upload-section">
+                    <a href="#" onclick="downloadMemberTemplate()" class="template-download">
+                        📥 Download Member Template
+                    </a>
+                    
+                    <div class="info-box">
+                        <strong>Excel Format:</strong><br>
+                        Column A: Full Name<br>
+                        Column B: WhatsApp Number (with country code, e.g., 254712345678)<br>
+                        Column C: Membership ID<br>
+                        <em>First row should be headers (will be skipped)</em>
+                    </div>
+
+                    <div class="upload-tabs">
+                        <button class="upload-tab active" onclick="switchUploadTab('member', 'file')">📁 File Upload</button>
+                        <button class="upload-tab" onclick="switchUploadTab('member', 'paste')">📋 Paste Data</button>
+                    </div>
+
+                    <div id="member-upload-file" class="upload-tab-content active">
+                        <div class="excel-upload-area" onclick="document.getElementById('memberExcelFile').click()"
+                             ondrop="dropHandler(event, 'member')" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)">
+                            <div class="excel-icon">📊</div>
+                            <h3>Drop Excel file here or click to browse</h3>
+                            <p style="color: #666; margin-top: 10px;">Supports .xlsx, .xls, .csv files</p>
+                            <input type="file" id="memberExcelFile" class="file-input" accept=".xlsx,.xls,.csv" 
+                                   onchange="handleExcelUpload(this, 'member')">
+                        </div>
+                    </div>
+
+                    <div id="member-upload-paste" class="upload-tab-content">
+                        <div class="form-group">
+                            <label>Paste Excel/CSV Data (you can copy directly from Excel)</label>
+                            <textarea id="memberPasteData" class="bulk-textarea" rows="6" 
+                                      placeholder="Name | Phone | MembershipID&#10;James Mwangi | 254712345678 | SACCO/001&#10;Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
+                        </div>
+                        <button class="btn btn-success" onclick="processPastedMemberData()" style="width: 100%;">
+                            Process Pasted Data
+                        </button>
+                    </div>
+
+                    <div id="memberPreview" class="hidden">
+                        <h4>Preview:</h4>
+                        <div class="excel-preview" id="memberPreviewTable"></div>
+                        <button class="btn btn-success" onclick="confirmMemberUpload()" style="width: 100%; margin-top: 15px;">
+                            ✅ Confirm Upload
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelMemberUpload()" style="width: 100%; margin-top: 10px;">
+                            Cancel
+                        </button>
+                    </div>
+
+                    <div id="memberUploadResults"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📥 Bulk Member Upload (Text)</div>
                 
                 <div class="info-box">
                     <strong>Format:</strong> Name | Phone | MembershipID<br>
@@ -929,6 +1173,10 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
         let urlParams = new URLSearchParams(window.location.search);
         let isVoterMode = urlParams.has('vote');
 
+        // Temporary storage for Excel uploads
+        let pendingMembers = [];
+        let pendingCandidates = [];
+
         // Initialize
         window.onload = function() {
             loadData();
@@ -1021,6 +1269,474 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
                 }
             }
         }
+
+        // ==================== EXCEL UPLOAD FUNCTIONS ====================
+
+        function switchUploadTab(type, tabName) {
+            const container = type === 'member' ? document.getElementById('tab-members') : document.getElementById('tab-positions');
+            container.querySelectorAll('.upload-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            container.querySelectorAll('.upload-tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`${type}-upload-${tabName}`).classList.add('active');
+        }
+
+        function dragOverHandler(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('dragover');
+        }
+
+        function dragLeaveHandler(ev) {
+            ev.currentTarget.classList.remove('dragover');
+        }
+
+        function dropHandler(ev, type) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('dragover');
+            
+            const files = ev.dataTransfer.files;
+            if (files.length > 0) {
+                const fileInput = document.getElementById(type === 'member' ? 'memberExcelFile' : 'candidateExcelFile');
+                fileInput.files = files;
+                handleExcelUpload(fileInput, type);
+            }
+        }
+
+        function handleExcelUpload(input, type) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                
+                if (type === 'member') {
+                    processMemberExcelData(jsonData);
+                } else {
+                    processCandidateExcelData(jsonData);
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ==================== MEMBER EXCEL FUNCTIONS ====================
+
+        function processMemberExcelData(data) {
+            pendingMembers = [];
+            const errors = [];
+            
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || row.length < 2) continue;
+                
+                const name = String(row[0] || '').trim();
+                const phone = String(row[1] || '').trim();
+                const memberId = String(row[2] || '').trim();
+                
+                if (!name || !phone) {
+                    errors.push(`Row ${i + 1}: Missing name or phone`);
+                    continue;
+                }
+                
+                const finalMemberId = memberId || `SACCO/${String(i).padStart(3, '0')}`;
+                const cleanPhone = phone.replace(/\D/g, '');
+                
+                if (cleanPhone.length < 9) {
+                    errors.push(`Row ${i + 1}: Invalid phone number (${phone})`);
+                    continue;
+                }
+                
+                pendingMembers.push({
+                    name: name,
+                    phone: cleanPhone.startsWith('254') ? cleanPhone : '254' + cleanPhone.replace(/^0/, ''),
+                    memberId: finalMemberId,
+                    row: i + 1
+                });
+            }
+            
+            displayMemberPreview(errors);
+        }
+
+        function processPastedMemberData() {
+            const pasteData = document.getElementById('memberPasteData').value.trim();
+            if (!pasteData) {
+                alert('Please paste data first');
+                return;
+            }
+            
+            let rows = pasteData.split('\n').map(line => {
+                if (line.includes('\t')) return line.split('\t');
+                if (line.includes('|')) return line.split('|');
+                return line.split(',');
+            });
+            
+            pendingMembers = [];
+            const errors = [];
+            
+            rows.forEach((row, index) => {
+                if (!row || row.length < 2) return;
+                
+                const name = String(row[0] || '').trim();
+                const phone = String(row[1] || '').trim();
+                const memberId = String(row[2] || '').trim();
+                
+                if (!name || !phone) {
+                    errors.push(`Row ${index + 1}: Missing name or phone`);
+                    return;
+                }
+                
+                const finalMemberId = memberId || `SACCO/${String(index + 1).padStart(3, '0')}`;
+                const cleanPhone = phone.replace(/\D/g, '');
+                
+                pendingMembers.push({
+                    name: name,
+                    phone: cleanPhone.startsWith('254') ? cleanPhone : '254' + cleanPhone.replace(/^0/, ''),
+                    memberId: finalMemberId,
+                    row: index + 1
+                });
+            });
+            
+            displayMemberPreview(errors);
+        }
+
+        function displayMemberPreview(errors) {
+            const previewDiv = document.getElementById('memberPreview');
+            const previewTable = document.getElementById('memberPreviewTable');
+            
+            if (pendingMembers.length === 0) {
+                alert('No valid members found in the file. Please check the format.');
+                return;
+            }
+            
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Membership ID</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            pendingMembers.forEach((member, idx) => {
+                const exists = electionData.members.some(m => m.memberId === member.memberId);
+                html += `
+                    <tr style="${exists ? 'background: #fff3cd;' : ''}">
+                        <td>${idx + 1}</td>
+                        <td>${member.name}</td>
+                        <td>${member.phone}</td>
+                        <td>${member.memberId}</td>
+                        <td>${exists ? '⚠️ Will update existing' : '✅ New'}</td>
+                    </tr>
+                `;
+            });
+            
+            html += '</tbody></table>';
+            
+            if (errors.length > 0) {
+                html += `<div style="margin-top: 15px; color: #856404; background: #fff3cd; padding: 10px; border-radius: 5px;">
+                    <strong>Warnings (${errors.length}):</strong><br>${errors.slice(0, 5).join('<br>')}
+                    ${errors.length > 5 ? '<br>... and ' + (errors.length - 5) + ' more' : ''}
+                </div>`;
+            }
+            
+            previewTable.innerHTML = html;
+            previewDiv.classList.remove('hidden');
+            previewDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function confirmMemberUpload() {
+            let added = 0;
+            let updated = 0;
+            
+            pendingMembers.forEach(member => {
+                const existingIndex = electionData.members.findIndex(m => m.memberId === member.memberId);
+                
+                if (existingIndex >= 0) {
+                    electionData.members[existingIndex] = {
+                        ...electionData.members[existingIndex],
+                        name: member.name,
+                        phone: member.phone,
+                        updatedTime: new Date().toISOString()
+                    };
+                    updated++;
+                } else {
+                    electionData.members.push({
+                        id: Date.now() + Math.random(),
+                        name: member.name,
+                        phone: member.phone,
+                        memberId: member.memberId,
+                        addedTime: new Date().toISOString()
+                    });
+                    added++;
+                }
+            });
+            
+            saveData();
+            updateUI();
+            
+            const resultsDiv = document.getElementById('memberUploadResults');
+            resultsDiv.innerHTML = `
+                <div class="success-msg">
+                    <strong>Upload Complete!</strong><br>
+                    Added: ${added} new members<br>
+                    Updated: ${updated} existing members<br>
+                    Total: ${electionData.members.length} members in system
+                </div>
+            `;
+            
+            cancelMemberUpload();
+        }
+
+        function cancelMemberUpload() {
+            pendingMembers = [];
+            document.getElementById('memberPreview').classList.add('hidden');
+            document.getElementById('memberExcelFile').value = '';
+            document.getElementById('memberPasteData').value = '';
+        }
+
+        function downloadMemberTemplate() {
+            const template = [
+                ['Name', 'Phone', 'MembershipID'],
+                ['James Mwangi', '254712345678', 'SACCO/001'],
+                ['Mary Wanjiku', '254723456789', 'SACCO/002'],
+                ['John Ochieng', '254734567890', 'SACCO/003']
+            ];
+            
+            const ws = XLSX.utils.aoa_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Members');
+            XLSX.writeFile(wb, 'SACCO_Members_Template.xlsx');
+        }
+
+        // ==================== CANDIDATE EXCEL FUNCTIONS ====================
+
+        function processCandidateExcelData(data) {
+            pendingCandidates = [];
+            const errors = [];
+            
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || row.length < 2) continue;
+                
+                const positionName = String(row[0] || '').trim();
+                const candidateName = String(row[1] || '').trim();
+                const bio = String(row[2] || '').trim();
+                
+                if (!positionName || !candidateName) {
+                    errors.push(`Row ${i + 1}: Missing position or candidate name`);
+                    continue;
+                }
+                
+                pendingCandidates.push({
+                    positionName: positionName,
+                    candidateName: candidateName,
+                    bio: bio,
+                    row: i + 1
+                });
+            }
+            
+            displayCandidatePreview(errors);
+        }
+
+        function processPastedCandidateData() {
+            const pasteData = document.getElementById('candidatePasteData').value.trim();
+            if (!pasteData) {
+                alert('Please paste data first');
+                return;
+            }
+            
+            let rows = pasteData.split('\n').map(line => {
+                if (line.includes('\t')) return line.split('\t');
+                if (line.includes('|')) return line.split('|');
+                return line.split(',');
+            });
+            
+            pendingCandidates = [];
+            const errors = [];
+            
+            rows.forEach((row, index) => {
+                if (!row || row.length < 2) return;
+                
+                const positionName = String(row[0] || '').trim();
+                const candidateName = String(row[1] || '').trim();
+                const bio = String(row[2] || '').trim();
+                
+                if (!positionName || !candidateName) {
+                    errors.push(`Row ${index + 1}: Missing position or candidate name`);
+                    return;
+                }
+                
+                pendingCandidates.push({
+                    positionName: positionName,
+                    candidateName: candidateName,
+                    bio: bio,
+                    row: index + 1
+                });
+            });
+            
+            displayCandidatePreview(errors);
+        }
+
+        function displayCandidatePreview(errors) {
+            const previewDiv = document.getElementById('candidatePreview');
+            const previewTable = document.getElementById('candidatePreviewTable');
+            
+            if (pendingCandidates.length === 0) {
+                alert('No valid candidates found. Please check the format.');
+                return;
+            }
+            
+            const byPosition = {};
+            pendingCandidates.forEach(c => {
+                if (!byPosition[c.positionName]) byPosition[c.positionName] = [];
+                byPosition[c.positionName].push(c);
+            });
+            
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Position</th>
+                            <th>Candidate</th>
+                            <th>Bio</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            Object.entries(byPosition).forEach(([posName, candidates]) => {
+                const existingPos = electionData.positions.find(p => 
+                    p.title.toLowerCase() === posName.toLowerCase()
+                );
+                
+                candidates.forEach((c, idx) => {
+                    const exists = existingPos && existingPos.candidates.some(ec => 
+                        ec.name.toLowerCase() === c.candidateName.toLowerCase()
+                    );
+                    
+                    html += `
+                        <tr style="${exists ? 'background: #fff3cd;' : (idx === 0 ? 'border-top: 2px solid #1e3c72;' : '')}">
+                            ${idx === 0 ? `<td rowspan="${candidates.length}" style="font-weight: bold; vertical-align: top;">${posName}</td>` : ''}
+                            <td>${c.candidateName}</td>
+                            <td>${c.bio || '-'}</td>
+                            <td>${exists ? '⚠️ Duplicate' : (existingPos ? '✅ Add to existing' : '🆕 New position')}</td>
+                        </tr>
+                    `;
+                });
+            });
+            
+            html += '</tbody></table>';
+            
+            if (errors.length > 0) {
+                html += `<div style="margin-top: 15px; color: #856404; background: #fff3cd; padding: 10px; border-radius: 5px;">
+                    <strong>Warnings (${errors.length}):</strong><br>${errors.slice(0, 5).join('<br>')}
+                    ${errors.length > 5 ? '<br>... and ' + (errors.length - 5) + ' more' : ''}
+                </div>`;
+            }
+            
+            previewTable.innerHTML = html;
+            previewDiv.classList.remove('hidden');
+            previewDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function confirmCandidateUpload() {
+            let positionsCreated = 0;
+            let candidatesAdded = 0;
+            let duplicatesSkipped = 0;
+            
+            const byPosition = {};
+            pendingCandidates.forEach(c => {
+                if (!byPosition[c.positionName]) byPosition[c.positionName] = [];
+                byPosition[c.positionName].push(c);
+            });
+            
+            Object.entries(byPosition).forEach(([posName, candidates]) => {
+                let position = electionData.positions.find(p => 
+                    p.title.toLowerCase() === posName.toLowerCase()
+                );
+                
+                if (!position) {
+                    position = {
+                        id: Date.now() + Math.random(),
+                        title: posName,
+                        candidates: []
+                    };
+                    electionData.positions.push(position);
+                    positionsCreated++;
+                }
+                
+                candidates.forEach(c => {
+                    const exists = position.candidates.some(ec => 
+                        ec.name.toLowerCase() === c.candidateName.toLowerCase()
+                    );
+                    
+                    if (!exists) {
+                        position.candidates.push({
+                            id: position.candidates.length + 1,
+                            name: c.candidateName,
+                            bio: c.bio
+                        });
+                        candidatesAdded++;
+                    } else {
+                        duplicatesSkipped++;
+                    }
+                });
+            });
+            
+            saveData();
+            renderPositions();
+            
+            const resultsDiv = document.getElementById('candidateUploadResults');
+            resultsDiv.innerHTML = `
+                <div class="success-msg">
+                    <strong>Upload Complete!</strong><br>
+                    New positions created: ${positionsCreated}<br>
+                    Candidates added: ${candidatesAdded}<br>
+                    Duplicates skipped: ${duplicatesSkipped}<br>
+                    Total positions: ${electionData.positions.length}
+                </div>
+            `;
+            
+            cancelCandidateUpload();
+        }
+
+        function cancelCandidateUpload() {
+            pendingCandidates = [];
+            document.getElementById('candidatePreview').classList.add('hidden');
+            document.getElementById('candidateExcelFile').value = '';
+            document.getElementById('candidatePasteData').value = '';
+        }
+
+        function downloadCandidateTemplate() {
+            const template = [
+                ['Position Name', 'Candidate Name', 'Bio/Description'],
+                ['Chairman', 'John Kamau', 'Incumbent, 5 years experience'],
+                ['Chairman', 'Mary Wanjiku', 'Finance expert, CPA(K)'],
+                ['Secretary', 'Peter Ochieng', 'Legal professional'],
+                ['Treasurer', 'Alice Mutua', 'Accountant, 10 years exp']
+            ];
+            
+            const ws = XLSX.utils.aoa_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Candidates');
+            XLSX.writeFile(wb, 'SACCO_Candidates_Template.xlsx');
+        }
+
+        // ==================== END EXCEL FUNCTIONS ====================
 
         // POSITION MANAGEMENT
         function addPosition() {
@@ -1261,7 +1977,6 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
             
             const whatsappUrl = `https://wa.me/${member.phone}?text=${encodeURIComponent(message)}`;
             
-            // Mark as sent
             if (!sentMembers.includes(member.memberId)) {
                 sentMembers.push(member.memberId);
                 saveSendProgress();
@@ -1269,7 +1984,6 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
                 renderMembersList();
             }
             
-            // Open WhatsApp
             window.open(whatsappUrl, '_blank');
             
             alert(`✅ WhatsApp opened for ${member.name}!\n\nPlease send the pre-filled message in WhatsApp, then return here.`);
@@ -1352,19 +2066,16 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
         }
 
         function generateVotingLink(memberId) {
-            // Get the current URL without query parameters
             let baseUrl = window.location.href.split('?')[0];
             
-            // Handle file:// protocol for local testing
             if (window.location.protocol === 'file:') {
-                // For local file access, use a placeholder or the file path
                 baseUrl = window.location.href.split('?')[0];
             }
             
             const params = new URLSearchParams();
             params.set('vote', '1');
             params.set('member', memberId);
-            params.set('t', Date.now()); // Add timestamp to prevent caching
+            params.set('t', Date.now());
             return baseUrl + '?' + params.toString();
         }
 
@@ -1535,7 +2246,6 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
             const urlMemberId = urlParams.get('member');
             if (urlMemberId) {
                 document.getElementById('voterMemberId').value = urlMemberId;
-                // Auto-verify if member ID is in URL
                 setTimeout(() => {
                     verifyVoter();
                 }, 500);
@@ -1550,7 +2260,6 @@ Mary Wanjiku | 254723456789 | SACCO/002"></textarea>
                 return;
             }
 
-            // Load data first to ensure we have latest members
             loadData();
 
             const member = electionData.members.find(m => m.memberId === memberId);
